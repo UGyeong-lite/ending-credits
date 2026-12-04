@@ -1,0 +1,301 @@
+<script>
+/* 캐릭터 SVG 생성기 - 학생/선생님/상영 화면 공통 */
+(function () {
+  var OPTS = {
+    skin:       { label: '피부색',   type: 'color', values: ['#FFE3CF', '#F8D0AE', '#ECB88A', '#CE8A5C', '#9E5E3A'] },
+    eyes:       { label: '눈',       type: 'shape', crop: 'face', values: ['dot', 'big', 'smile', 'wink', 'sparkle', 'sleepy'] },
+    mouth:      { label: '입',       type: 'shape', crop: 'face', values: ['smile', 'open', 'grin', 'cat', 'o', 'tongue'] },
+    extra:      { label: '얼굴 소품', type: 'shape', crop: 'face', values: ['none', 'blush', 'glasses', 'sunglasses', 'bandaid', 'freckles'] },
+    hairStyle:  { label: '머리 모양', type: 'shape', crop: 'face', values: ['short', 'side', 'spiky', 'buzz', 'curly', 'bob', 'long', 'ponytail', 'twin', 'bun'] },
+    hairColor:  { label: '머리 색',   type: 'color', values: ['#2B2220', '#5B3A29', '#9A5B32', '#E3B567', '#D9534F', '#8E7CC3', '#5DADE2'] },
+    hat:        { label: '모자·머리 장식', type: 'shape', crop: 'face', values: ['none', 'cap', 'baseball', 'beanie', 'bucket', 'hairpin', 'ribbon', 'headband', 'ears', 'flower', 'crown'] },
+    hatColor:   { label: '장식 색',   type: 'color', values: ['#D9534F', '#2E7DD1', '#2B2B2B', '#FF8FB1', '#F4C430', '#7BD389', '#F2F2F2', '#8E7CC3'] },
+    top:        { label: '상의',     type: 'shape', crop: 'top', values: ['gown', 'uniform', 'shirt', 'hoodie', 'jumper', 'tshirt', 'sweater', 'padding'] },
+    topColor:   { label: '상의 색',   type: 'color', values: ['#1F2A44', '#7A1F33', '#2E7DD1', '#1E5B3A', '#F2F2F2', '#F4C430', '#FF8FB1', '#8E7CC3', '#2B2B2B', '#E8590C'] },
+    bottom:     { label: '하의',     type: 'shape', crop: 'bottom', values: ['jeans', 'slacks', 'training', 'shorts', 'jeanshorts', 'skirt', 'longskirt'] },
+    bottomColor:{ label: '하의 색',   type: 'color', values: ['#2B2B2B', '#1F2A44', '#6B6B6B', '#C8B79A', '#7A1F33', '#2E7DD1', '#F2F2F2', '#3D7A55'] },
+    shoes:      { label: '신발',     type: 'shape', crop: 'shoes', values: ['sneakers', 'hightop', 'loafers', 'slippers', 'boots', 'sandals'] },
+    shoeColor:  { label: '신발 색',   type: 'color', values: ['#F2F2F2', '#2B2B2B', '#D9534F', '#2E7DD1', '#F4C430', '#8B5A2B', '#FF8FB1'] }
+  };
+  var NAMES = {
+    dot: '동글', big: '초롱', smile: '웃는 눈', wink: '윙크', sparkle: '반짝', sleepy: '졸린 눈',
+    open: '활짝', grin: '이~', cat: '고양이', o: '오!', tongue: '메롱',
+    none: '없음', blush: '볼터치', glasses: '안경', sunglasses: '선글라스', bandaid: '밴드', freckles: '주근깨',
+    short: '짧은 머리', side: '가르마', spiky: '삐죽', buzz: '까까', curly: '곱슬', bob: '단발', long: '긴 머리', ponytail: '포니테일', twin: '양갈래', bun: '똥머리',
+    cap: '학사모', baseball: '야구모자', beanie: '비니', bucket: '벙거지', hairpin: '머리핀', ribbon: '리본', headband: '머리띠', ears: '고양이 귀', flower: '화관', crown: '왕관',
+    gown: '졸업 가운', uniform: '교복', shirt: '셔츠', hoodie: '후드티', jumper: '야구 점퍼', tshirt: '티셔츠', sweater: '니트', padding: '롱패딩',
+    jeans: '청바지', slacks: '슬랙스', training: '트레이닝', shorts: '반바지', jeanshorts: '청반바지', skirt: '치마', longskirt: '롱스커트',
+    sneakers: '운동화', hightop: '하이탑', loafers: '구두', slippers: '삼선 슬리퍼', boots: '부츠', sandals: '샌들'
+  };
+  var GROUPS = [
+    { id: 'face', label: '😊 얼굴', keys: ['skin', 'eyes', 'mouth', 'extra'] },
+    { id: 'hair', label: '💇 머리', keys: ['hairStyle', 'hairColor'] },
+    { id: 'hat', label: '🎀 모자·핀', keys: ['hat', 'hatColor'] },
+    { id: 'top', label: '👕 상의', keys: ['top', 'topColor'] },
+    { id: 'bottom', label: '👖 하의', keys: ['bottom', 'bottomColor'] },
+    { id: 'shoes', label: '👟 신발', keys: ['shoes', 'shoeColor'] }
+  ];
+  var CROPS = { face: '12 -10 96 98', top: '16 74 88 70', bottom: '18 114 84 64', shoes: '26 140 68 40', full: '0 0 120 180' };
+  var DEFAULT = { skin: '#F8D0AE', eyes: 'dot', mouth: 'smile', extra: 'none', hairStyle: 'short', hairColor: '#2B2220',
+    hat: 'cap', hatColor: '#D9534F', top: 'gown', topColor: '#1F2A44', bottom: 'slacks', bottomColor: '#2B2B2B', shoes: 'loafers', shoeColor: '#2B2B2B' };
+
+  function pick(look, k) {
+    var v = look && look[k];
+    return OPTS[k].values.indexOf(v) >= 0 ? v : (DEFAULT[k] || OPTS[k].values[0]);
+  }
+  function normalize(look) { var o = {}; for (var k in OPTS) o[k] = pick(look, k); return o; }
+  function random() {
+    var o = {};
+    for (var k in OPTS) { var v = OPTS[k].values; o[k] = v[Math.floor(Math.random() * v.length)]; }
+    return o;
+  }
+  function shade(hex, amt) {
+    var n = parseInt(hex.slice(1), 16);
+    function c(v) { return Math.max(0, Math.min(255, v)); }
+    var r = c((n >> 16) + amt), g = c(((n >> 8) & 255) + amt), b = c((n & 255) + amt);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  function isLight(hex) { var n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 200; }
+  var INK = '#2d2a32', LIP = '#8a3b2f', DENIM = '#4A78B0';
+
+  /* ---------- 머리카락 ---------- */
+  function hairBack(st, hc, hd) {
+    function p(d) { return '<path d="' + d + '" fill="' + hc + '" stroke="' + hd + '" stroke-width="1.5"/>'; }
+    switch (st) {
+      case 'long': return p('M25,52 C24,16 96,16 95,52 L99,118 Q60,128 21,118 Z');
+      case 'bob': return p('M24,54 C23,15 97,15 96,54 L98,88 Q60,96 22,88 Z');
+      case 'ponytail': return p('M84,28 C114,22 118,72 100,100 C103,72 98,50 82,40 Z') + '<circle cx="87" cy="31" r="4.5" fill="#FF6B9A"/>';
+      case 'twin': return p('M30,40 C6,50 8,92 20,106 C22,86 26,66 37,52 Z') + p('M90,40 C114,50 112,92 100,106 C98,86 94,66 83,52 Z')
+        + '<circle cx="32" cy="44" r="4.5" fill="#FF6B9A"/><circle cx="88" cy="44" r="4.5" fill="#FF6B9A"/>';
+      case 'curly': return [[29, 62], [91, 62], [28, 76], [92, 76]].map(function (a) { return '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="10" fill="' + hc + '" stroke="' + hd + '" stroke-width="1.5"/>'; }).join('');
+      case 'bun': return '<circle cx="60" cy="14" r="13" fill="' + hc + '" stroke="' + hd + '" stroke-width="1.5"/>';
+      default: return '';
+    }
+  }
+  function hairFront(st, hc, hd) {
+    function p(d) { return '<path d="' + d + '" fill="' + hc + '" stroke="' + hd + '" stroke-width="1.5"/>'; }
+    var swept = 'M27,58 C24,24 46,15 64,17 C84,19 97,34 93,58 C90,47 84,41 76,38 C70,44 52,46 40,41 C34,45 30,51 27,58 Z';
+    var fringe = 'M27,54 C26,17 94,17 93,54 L92,45 Q76,40 60,44 Q44,40 28,45 Z';
+    switch (st) {
+      case 'short': case 'long': case 'ponytail': return p(swept);
+      case 'side': return p('M27,58 C24,22 50,14 66,17 C86,20 97,36 93,58 C92,46 86,38 80,34 C72,36 60,34 50,28 C44,36 34,44 27,58 Z');
+      case 'bob': case 'twin': case 'bun': return p(fringe);
+      case 'spiky': return p('M28,54 L29,30 L40,35 L43,16 L54,28 L60,10 L68,27 L78,15 L81,33 L92,28 L92,54 C84,40 36,40 28,54 Z');
+      case 'buzz': return '<path d="M29,50 C30,21 90,21 91,50 C82,38 38,38 29,50 Z" fill="' + hc + '" opacity="0.9"/>';
+      case 'curly':
+        var s = '<path d="M30,48 Q60,10 90,48 Q60,36 30,48 Z" fill="' + hc + '"/>';
+        for (var a = 195; a <= 345; a += 25) {
+          var r = a * Math.PI / 180;
+          s += '<circle cx="' + (60 + 31 * Math.cos(r)).toFixed(1) + '" cy="' + (52 + 31 * Math.sin(r)).toFixed(1) + '" r="11" fill="' + hc + '" stroke="' + hd + '" stroke-width="1.2"/>';
+        }
+        return s;
+      default: return '';
+    }
+  }
+
+  /* ---------- 얼굴 ---------- */
+  function eyes(t) {
+    function dot(x, r) { r = r || 4; return '<circle cx="' + x + '" cy="58" r="' + r + '" fill="' + INK + '"/><circle cx="' + (x + r * 0.35) + '" cy="' + (58 - r * 0.35) + '" r="' + (r * 0.33) + '" fill="#fff"/>'; }
+    function arc(x) { return '<path d="M' + (x - 5) + ',60 Q' + x + ',53 ' + (x + 5) + ',60" stroke="' + INK + '" stroke-width="3" fill="none" stroke-linecap="round"/>'; }
+    function big(x) { return '<circle cx="' + x + '" cy="58" r="6.5" fill="' + INK + '"/><circle cx="' + (x + 2.2) + '" cy="55.8" r="2.3" fill="#fff"/><circle cx="' + (x - 2) + '" cy="60.5" r="1" fill="#fff"/>'; }
+    function sleepy(x) { return '<path d="M' + (x - 6) + ',58 Q' + x + ',62 ' + (x + 6) + ',58" stroke="' + INK + '" stroke-width="3" fill="none" stroke-linecap="round"/>'; }
+    switch (t) {
+      case 'big': return big(48) + big(72);
+      case 'smile': return arc(48) + arc(72);
+      case 'wink': return dot(48, 4.5) + arc(72);
+      case 'sparkle': return big(48) + big(72) + '<path d="M42,52 L39,49 M45,51 L44,47 M78,52 L81,49 M75,51 L76,47" stroke="' + INK + '" stroke-width="1.8" stroke-linecap="round"/>';
+      case 'sleepy': return sleepy(48) + sleepy(72);
+      default: return dot(48) + dot(72);
+    }
+  }
+  function mouth(t) {
+    switch (t) {
+      case 'open': return '<path d="M52,70 Q60,84 68,70 Z" fill="#a8323a"/><ellipse cx="60" cy="77" rx="4" ry="2.4" fill="#f08080"/>';
+      case 'grin': return '<path d="M50,69 L70,69 Q68,82 60,82 Q52,82 50,69 Z" fill="#fff" stroke="' + LIP + '" stroke-width="2" stroke-linejoin="round"/>';
+      case 'cat': return '<path d="M51,71 Q55.5,76 60,71 Q64.5,76 69,71" stroke="' + LIP + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+      case 'o': return '<ellipse cx="60" cy="73" rx="4" ry="5" fill="#a8323a"/>';
+      case 'tongue': return '<path d="M52,71 Q60,78 68,71" stroke="' + LIP + '" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M58,74 Q58,82 62,82 Q66,82 65,74 Z" fill="#f07a8a"/>';
+      default: return '<path d="M52,71 Q60,79 68,71" stroke="' + LIP + '" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    }
+  }
+  function extra(t) {
+    switch (t) {
+      case 'glasses': return '<g fill="rgba(255,255,255,.18)" stroke="#333" stroke-width="2.5"><circle cx="48" cy="58" r="9.5"/><circle cx="72" cy="58" r="9.5"/></g><path d="M57.5,57 Q60,55 62.5,57 M38.5,57 L29,54 M81.5,57 L91,54" stroke="#333" stroke-width="2.5" fill="none"/>';
+      case 'sunglasses': return '<rect x="37" y="51" width="21" height="13" rx="5" fill="#1d1d1f"/><rect x="62" y="51" width="21" height="13" rx="5" fill="#1d1d1f"/><path d="M58,55 L62,55 M37,54 L29,52 M83,54 L91,52" stroke="#1d1d1f" stroke-width="2.5"/><path d="M41,55 L47,55 M66,55 L72,55" stroke="rgba(255,255,255,.5)" stroke-width="2" stroke-linecap="round"/>';
+      case 'bandaid': return '<g transform="rotate(-20 78 70)"><rect x="70" y="67" width="16" height="6.5" rx="3" fill="#F5C6A5" stroke="#D9A07A" stroke-width="1"/><rect x="75.5" y="67" width="5" height="6.5" fill="#EFB58F"/></g>';
+      case 'freckles': return '<g fill="#B5713F" opacity=".7"><circle cx="40" cy="66" r="1.1"/><circle cx="44" cy="68" r="1.1"/><circle cx="41" cy="70" r="1.1"/><circle cx="80" cy="66" r="1.1"/><circle cx="76" cy="68" r="1.1"/><circle cx="79" cy="70" r="1.1"/></g>';
+      default: return '';
+    }
+  }
+  function hat(t, c) {
+    var d = shade(c, -40);
+    switch (t) {
+      case 'cap': return '<g class="av-cap"><path d="M37,32 L37,22 Q60,15 83,22 L83,32 Q60,26 37,32 Z" fill="#1b1b1b"/>'
+        + '<polygon points="22,20 60,5 98,20 60,33" fill="#262626" stroke="#000" stroke-width="1"/>'
+        + '<circle cx="60" cy="19" r="2.6" fill="#F4C430"/><path d="M60,19 Q88,22 90,40" stroke="#F4C430" stroke-width="2.2" fill="none"/>'
+        + '<rect x="87" y="38" width="6" height="11" rx="2" fill="#F4C430"/></g>';
+      case 'baseball': return '<path d="M28,38 Q27,10 60,10 Q93,10 92,38 Q60,30 28,38 Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.5"/>'
+        + '<path d="M60,11 L60,32" stroke="' + d + '" stroke-width="1"/><circle cx="60" cy="10.5" r="2.5" fill="' + d + '"/>'
+        + '<path d="M30,37 Q60,29 90,37 Q96,40 92,44 Q60,36 28,44 Q24,40 30,37 Z" fill="' + d + '"/>';
+      case 'beanie': return '<path d="M27,42 Q26,8 60,8 Q94,8 93,42 Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.5"/>'
+        + '<rect x="25" y="33" width="70" height="11" rx="5" fill="' + d + '"/>'
+        + '<path d="M33,35 L33,42 M41,35 L41,42 M49,35 L49,42 M57,35 L57,42 M65,35 L65,42 M73,35 L73,42 M81,35 L81,42 M89,35 L89,42" stroke="' + shade(c, -60) + '" stroke-width="1.2"/>'
+        + '<circle cx="60" cy="6" r="7" fill="#fff" stroke="#ddd" stroke-width="1"/>';
+      case 'bucket': return '<path d="M34,36 Q34,10 60,10 Q86,10 86,36 Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.5"/>'
+        + '<path d="M20,42 Q24,32 34,33 L86,33 Q96,32 100,42 Q60,48 20,42 Z" fill="' + shade(c, -15) + '" stroke="' + d + '" stroke-width="1.5"/>'
+        + '<path d="M35,33 Q60,30 85,33" stroke="' + d + '" stroke-width="2" fill="none"/>';
+      case 'hairpin': return '<g transform="rotate(-28 80 34)"><rect x="69" y="30" width="22" height="5" rx="2.5" fill="' + c + '" stroke="' + d + '" stroke-width=".8"/>'
+        + '<rect x="71" y="37" width="18" height="4.5" rx="2.2" fill="' + c + '" stroke="' + d + '" stroke-width=".8"/></g>'
+        + '<path d="M36,30 l2.2,4.4 4.8,.7 -3.5,3.4 .8,4.8 -4.3,-2.3 -4.3,2.3 .8,-4.8 -3.5,-3.4 4.8,-.7 Z" fill="' + c + '" stroke="' + d + '" stroke-width=".8"/>';
+      case 'ribbon': return '<path d="M82,26 L67,15 L69,37 Z M82,26 L97,15 L95,37 Z" fill="' + c + '" stroke="' + d + '" stroke-width="1"/><circle cx="82" cy="26" r="4.5" fill="' + d + '"/>';
+      case 'headband': return '<path d="M27,46 Q28,14 60,14 Q92,14 93,46" stroke="' + c + '" stroke-width="6" fill="none" stroke-linecap="round"/>'
+        + '<path d="M27,46 Q28,14 60,14 Q92,14 93,46" stroke="' + d + '" stroke-width="1" fill="none" opacity=".4"/>';
+      case 'ears': return '<path d="M28,30 L30,4 L48,20 Z M92,30 L90,4 L72,20 Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '<path d="M32,24 L33,12 L42,20 Z M88,24 L87,12 L78,20 Z" fill="#FFC2D4"/>'
+        + '<path d="M27,46 Q28,14 60,14 Q92,14 93,46" stroke="' + d + '" stroke-width="4" fill="none" stroke-linecap="round"/>';
+      case 'flower':
+        var cols = ['#FF8FB1', '#FFFFFF', '#C9B6FF', '#FFFFFF', '#FF8FB1'];
+        return [[35, 31], [47, 22], [60, 19], [73, 22], [85, 31]].map(function (p, i) {
+          var s = '';
+          for (var k = 0; k < 5; k++) { var a = k * 72 * Math.PI / 180; s += '<circle cx="' + (p[0] + 4 * Math.cos(a)).toFixed(1) + '" cy="' + (p[1] + 4 * Math.sin(a)).toFixed(1) + '" r="3.6" fill="' + cols[i] + '" stroke="#e7a1b8" stroke-width=".6"/>'; }
+          return s + '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="#F4C430"/>';
+        }).join('');
+      case 'crown': return '<path d="M42,27 L44,8 L52,18 L60,4 L68,18 L76,8 L78,27 Z" fill="#F4C430" stroke="#C89B10" stroke-width="1.5" stroke-linejoin="round"/><circle cx="60" cy="19" r="2.8" fill="#E84A7F"/><circle cx="49" cy="22" r="2" fill="#5DADE2"/><circle cx="71" cy="22" r="2" fill="#5DADE2"/>';
+      default: return '';
+    }
+  }
+
+  /* ---------- 하의 · 신발 ---------- */
+  var PANTS = 'M36,124 L84,124 L83,163 L63,163 L60,138 L57,163 L37,163 Z';
+  var SHORTS = 'M36,124 L84,124 L84,146 L63,146 L60,134 L57,146 L36,146 Z';
+  function legs(sk, skD, fromY) {
+    return '<rect x="45" y="' + fromY + '" width="11" height="' + (166 - fromY) + '" rx="4" fill="' + sk + '" stroke="' + skD + '" stroke-width="1"/>'
+      + '<rect x="64" y="' + fromY + '" width="11" height="' + (166 - fromY) + '" rx="4" fill="' + sk + '" stroke="' + skD + '" stroke-width="1"/>'
+      + '<rect x="45" y="157" width="11" height="8" fill="#fff"/><rect x="64" y="157" width="11" height="8" fill="#fff"/>';
+  }
+  function bottom(t, c, sk, skD) {
+    var d = shade(c, -35);
+    switch (t) {
+      case 'jeans': return '<path d="' + PANTS + '" fill="' + DENIM + '" stroke="#2F5482" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '<path d="M40,128 Q46,134 52,128 M80,128 Q74,134 68,128 M38,158 L56,158 M64,158 L82,158" stroke="#9EC0E6" stroke-width="1" fill="none" stroke-dasharray="2 1.5"/>';
+      case 'training': return '<path d="' + PANTS + '" fill="' + c + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '<path d="M39,127 L38.5,162 M81,127 L81.5,162" stroke="#fff" stroke-width="2.5"/>';
+      case 'shorts': return legs(sk, skD, 140) + '<path d="' + SHORTS + '" fill="' + c + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>';
+      case 'jeanshorts': return legs(sk, skD, 140) + '<path d="' + SHORTS + '" fill="' + DENIM + '" stroke="#2F5482" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '<path d="M37,143 L57,143 M63,143 L83,143" stroke="#BCD5F0" stroke-width="2"/>';
+      case 'skirt': return legs(sk, skD, 146) + '<path d="M37,124 L83,124 L92,151 L28,151 Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '<path d="M46,125 L42,150 M55,125 L54,150 M65,125 L66,150 M74,125 L78,150" stroke="' + d + '" stroke-width="1" opacity=".6"/>';
+      case 'longskirt': return legs(sk, skD, 156) + '<path d="M37,124 L83,124 L90,162 L30,162 Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '<path d="M50,126 L46,161 M70,126 L74,161" stroke="' + d + '" stroke-width="1" opacity=".5"/>';
+      default: return '<path d="' + PANTS + '" fill="' + c + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '<path d="M47,128 L47,162 M73,128 L73,162" stroke="' + shade(c, 25) + '" stroke-width="1" opacity=".7"/>';
+    }
+  }
+  function shoe(t, x, c, sk) {
+    var d = shade(c, -45);
+    switch (t) {
+      case 'hightop': return '<rect x="' + (x - 9) + '" y="155" width="18" height="17" rx="5" fill="' + c + '" stroke="' + d + '" stroke-width="1"/>'
+        + '<ellipse cx="' + x + '" cy="169" rx="8" ry="3.5" fill="#fff"/><rect x="' + (x - 10) + '" y="171" width="20" height="3.5" rx="1.5" fill="#f3f3f3" stroke="#bbb" stroke-width=".6"/>'
+        + '<path d="M' + (x - 3) + ',158 l6,3 M' + (x + 3) + ',158 l-6,3 M' + (x - 3) + ',162 l6,3 M' + (x + 3) + ',162 l-6,3" stroke="#fff" stroke-width="1"/>';
+      case 'loafers': return '<rect x="' + (x - 9) + '" y="163" width="18" height="10" rx="5" fill="#2a1d17"/><ellipse cx="' + (x - 2) + '" cy="166" rx="4" ry="1.5" fill="#fff" opacity=".35"/>'
+        + '<rect x="' + (x - 10) + '" y="171.5" width="20" height="3" rx="1.5" fill="#120c09"/>';
+      case 'slippers': return '<ellipse cx="' + x + '" cy="168" rx="8" ry="4.5" fill="' + sk + '"/>'
+        + '<rect x="' + (x - 9) + '" y="164" width="18" height="6" rx="2" fill="#1F2A44"/>'
+        + '<path d="M' + (x - 4) + ',164 L' + (x - 4) + ',170 M' + x + ',164 L' + x + ',170 M' + (x + 4) + ',164 L' + (x + 4) + ',170" stroke="#fff" stroke-width="1.6"/>'
+        + '<rect x="' + (x - 10) + '" y="171" width="20" height="3.5" rx="1.7" fill="#333"/>';
+      case 'boots': return '<rect x="' + (x - 8.5) + '" y="148" width="17" height="24" rx="4" fill="' + c + '" stroke="' + d + '" stroke-width="1"/>'
+        + '<rect x="' + (x - 9.5) + '" y="148" width="19" height="5" rx="2" fill="' + shade(c, 30) + '"/><rect x="' + (x - 10) + '" y="171" width="20" height="3.5" rx="1.5" fill="' + d + '"/>';
+      case 'sandals': return '<ellipse cx="' + x + '" cy="168" rx="7.5" ry="4.5" fill="' + sk + '"/>'
+        + '<path d="M' + (x - 7) + ',165 L' + (x + 7) + ',169 M' + (x + 7) + ',165 L' + (x - 7) + ',169" stroke="' + c + '" stroke-width="2.4"/>'
+        + '<rect x="' + (x - 10) + '" y="171" width="20" height="3.5" rx="1.7" fill="' + d + '"/>';
+      default: return '<rect x="' + (x - 9) + '" y="162" width="18" height="11" rx="5" fill="' + c + '" stroke="' + d + '" stroke-width="1"/>'
+        + '<rect x="' + (x - 10) + '" y="170.5" width="20" height="4" rx="2" fill="#fff" stroke="#bbb" stroke-width=".6"/>'
+        + '<path d="M' + (x - 3) + ',165 L' + (x + 3) + ',165 M' + (x - 3) + ',167.5 L' + (x + 3) + ',167.5" stroke="' + (isLight(c) ? '#999' : '#fff') + '" stroke-width="1"/>';
+    }
+  }
+
+  /* ---------- 상의 · 팔 ---------- */
+  var TORSO = 'M40,86 Q60,80 80,86 L86,130 Q60,134 34,130 Z';
+  function top(t, c, sk) {
+    var d = shade(c, -35), lt = shade(c, 30);
+    var st = ' stroke="' + d + '" stroke-width="2" stroke-linejoin="round"';
+    switch (t) {
+      case 'gown': return '<path d="M40,86 Q60,80 80,86 L93,156 Q60,164 27,156 Z" fill="' + c + '"' + st + '/>'
+        + '<path d="M48,85 L60,101 L72,85 Z" fill="#fff"/>'
+        + '<path d="M49,86 L57,101 L55,154 L45,153 Z" fill="#F4C430"/><path d="M71,86 L63,101 L65,154 L75,153 Z" fill="#F4C430"/>';
+      case 'uniform': return '<path d="' + TORSO + '" fill="' + c + '"' + st + '/>'
+        + '<path d="M49,85 L60,110 L71,85 Z" fill="#fff"/><path d="M58,90 L62,90 L63.5,106 L60,111 L56.5,106 Z" fill="#C0392B"/>'
+        + '<path d="M49,85 L56,104 L52,108 M71,85 L64,104 L68,108" stroke="' + d + '" stroke-width="1.6" fill="none"/>'
+        + '<circle cx="60" cy="117" r="1.8" fill="#F4C430"/><circle cx="60" cy="124" r="1.8" fill="#F4C430"/>'
+        + '<rect x="69" y="100" width="10" height="4" rx="1" fill="#fff" stroke="#ccc" stroke-width=".5"/>';
+      case 'shirt': return '<path d="' + TORSO + '" fill="' + c + '"' + st + '/>'
+        + '<path d="M50,84 L60,94 L54,98 Z M70,84 L60,94 L66,98 Z" fill="' + (isLight(c) ? '#fff' : lt) + '" stroke="' + d + '" stroke-width="1"/>'
+        + '<path d="M60,95 L60,130" stroke="' + d + '" stroke-width="1"/><circle cx="60" cy="103" r="1.3" fill="' + d + '"/><circle cx="60" cy="112" r="1.3" fill="' + d + '"/><circle cx="60" cy="121" r="1.3" fill="' + d + '"/>'
+        + '<rect x="66" y="100" width="9" height="8" rx="1" fill="none" stroke="' + d + '" stroke-width="1"/>';
+      case 'hoodie': return '<path d="' + TORSO + '" fill="' + c + '"' + st + '/>'
+        + '<path d="M42,86 Q60,100 78,86 Q76,79 60,79 Q44,79 42,86 Z" fill="' + d + '"/>'
+        + '<path d="M55,92 L54,106 M65,92 L66,106" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+        + '<path d="M45,112 L75,112 L78,127 L42,127 Z" fill="' + shade(c, -15) + '" stroke="' + d + '" stroke-width="1"/>';
+      case 'jumper': return '<path d="' + TORSO + '" fill="' + c + '"' + st + '/>'
+        + '<path d="M47,84 Q60,92 73,84" stroke="#fff" stroke-width="4" fill="none"/><path d="M35,127 Q60,131 85,127" stroke="#fff" stroke-width="3.5" fill="none"/>'
+        + '<path d="M60,90 L60,129" stroke="' + d + '" stroke-width="1.2"/><circle cx="60" cy="100" r="1.6" fill="#fff"/><circle cx="60" cy="110" r="1.6" fill="#fff"/><circle cx="60" cy="120" r="1.6" fill="#fff"/>'
+        + '<circle cx="49" cy="102" r="5.5" fill="#fff"/><text x="49" y="105.5" font-size="8" font-weight="900" text-anchor="middle" fill="' + c + '">A</text>';
+      case 'tshirt': return '<path d="' + TORSO + '" fill="' + c + '"' + st + '/>'
+        + '<path d="M50,85 Q60,93 70,85" stroke="' + d + '" stroke-width="1.6" fill="none"/>'
+        + '<path d="M60,100 l2.9,5.8 6.4,.9 -4.6,4.5 1.1,6.4 -5.8,-3 -5.8,3 1.1,-6.4 -4.6,-4.5 6.4,-.9 Z" fill="' + (isLight(c) ? '#FF8FB1' : '#fff') + '"/>';
+      case 'sweater': return '<path d="' + TORSO + '" fill="' + c + '"' + st + '/>'
+        + '<path d="M49,85 Q60,95 71,85" stroke="' + d + '" stroke-width="3" fill="none"/>'
+        + '<path d="M38,110 L82,110" stroke="' + lt + '" stroke-width="5"/><path d="M40,110 l4,-3 4,3 4,-3 4,3 4,-3 4,3 4,-3 4,3 4,-3" stroke="' + d + '" stroke-width="1.2" fill="none"/>'
+        + '<path d="M35,127 Q60,131 85,127" stroke="' + d + '" stroke-width="3" fill="none"/>';
+      case 'padding': return '<path d="M38,86 Q60,78 82,86 L92,158 Q60,165 28,158 Z" fill="' + c + '"' + st + '/>'
+        + '<path d="M36,102 Q60,107 84,102 M34,118 Q60,123 86,118 M32,134 Q60,139 88,134 M30,150 Q60,155 90,150" stroke="' + d + '" stroke-width="1.4" fill="none"/>'
+        + '<path d="M60,90 L60,160" stroke="#bbb" stroke-width="2"/>'
+        + '<path d="M42,88 Q60,98 78,88 Q76,80 60,80 Q44,80 42,88 Z" fill="' + shade(c, 15) + '" stroke="' + d + '" stroke-width="1"/>';
+      default: return '';
+    }
+  }
+  function arm(side, t, c, sk, skD) {
+    var x0 = side === 'l' ? 42 : 78, x1 = side === 'l' ? 30 : 90, hx = side === 'l' ? 29 : 91;
+    var sleeve = t === 'jumper' ? '#F2F2F2' : c;
+    var s = '<g class="arm arm-' + side + '">';
+    if (t === 'tshirt') {
+      var mx = side === 'l' ? 37 : 83;
+      s += '<path d="M' + mx + ',106 L' + x1 + ',128" stroke="' + sk + '" stroke-width="10" stroke-linecap="round"/>'
+        + '<path d="M' + x0 + ',92 L' + mx + ',106" stroke="' + c + '" stroke-width="15" stroke-linecap="round"/>';
+    } else {
+      s += '<path d="M' + x0 + ',92 L' + x1 + ',128" stroke="' + shade(sleeve, -35) + '" stroke-width="15" stroke-linecap="round"/>'
+        + '<path d="M' + x0 + ',92 L' + x1 + ',128" stroke="' + sleeve + '" stroke-width="12" stroke-linecap="round"/>';
+    }
+    return s + '<circle cx="' + hx + '" cy="132" r="6.5" fill="' + sk + '" stroke="' + skD + '" stroke-width="1"/></g>';
+  }
+
+  /* ---------- 조립 ---------- */
+  function svg(look, opt) {
+    opt = opt || {};
+    var L = normalize(look);
+    var sk = L.skin, skD = shade(sk, -30), hc = L.hairColor, hd = shade(hc, -25);
+    var blush = L.extra === 'blush' ? 0.6 : 0.22;
+    return '<svg class="avatar" viewBox="' + (CROPS[opt.crop] || CROPS.full) + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+      + '<ellipse class="av-shadow" cx="60" cy="174" rx="30" ry="5" fill="rgba(0,0,0,.18)"/>'
+      + '<g class="av-hairback">' + hairBack(L.hairStyle, hc, hd) + '</g>'
+      + '<g class="av-body">'
+      +   bottom(L.bottom, L.bottomColor, sk, skD)
+      +   shoe(L.shoes, 50, L.shoeColor, sk) + shoe(L.shoes, 70, L.shoeColor, sk)
+      +   top(L.top, L.topColor, sk)
+      +   arm('l', L.top, L.topColor, sk, skD) + arm('r', L.top, L.topColor, sk, skD)
+      + '</g>'
+      + '<g class="av-head">'
+      +   '<circle cx="28" cy="60" r="6" fill="' + sk + '" stroke="' + skD + '" stroke-width="1.2"/><circle cx="92" cy="60" r="6" fill="' + sk + '" stroke="' + skD + '" stroke-width="1.2"/>'
+      +   '<circle cx="60" cy="55" r="32" fill="' + sk + '" stroke="' + skD + '" stroke-width="1.5"/>'
+      +   '<ellipse cx="41" cy="68" rx="6" ry="3.5" fill="#ff7b7b" opacity="' + blush + '"/><ellipse cx="79" cy="68" rx="6" ry="3.5" fill="#ff7b7b" opacity="' + blush + '"/>'
+      +   eyes(L.eyes) + mouth(L.mouth) + hairFront(L.hairStyle, hc, hd) + extra(L.extra) + hat(L.hat, L.hatColor)
+      + '</g></svg>';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+
+  window.Avatar = { OPTS: OPTS, NAMES: NAMES, GROUPS: GROUPS, svg: svg, random: random, normalize: normalize, esc: esc };
+})();
+</script>

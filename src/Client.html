@@ -1,0 +1,86 @@
+<script>
+/* 공통 클라이언트 유틸 */
+var CFG = window.CFG || {};
+function $(s, root) { return (root || document).querySelector(s); }
+function $all(s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); }
+var esc = Avatar.esc;
+
+/** google.script.run 을 Promise 로 */
+function api(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (resolve, reject) {
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(function (e) { reject(new Error((e && e.message) || String(e))); })[fn].apply(null, args);
+  });
+}
+
+function toast(msg, ms) {
+  var t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, ms || 2600);
+}
+
+var store = {
+  get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+function pageUrl(params) {
+  var q = Object.keys(params || {}).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+  return CFG.url + (q ? '?' + q : '');
+}
+
+function sceneById(id) { return (CFG.scenes || []).filter(function (s) { return s.id === id; })[0]; }
+function sceneText(st) {
+  if (st.scene === 'other') return '그 외 · ' + (st.sceneOther || '기타');
+  var s = sceneById(st.scene);
+  return s ? s.month + ' · ' + s.title : '-';
+}
+
+/** 명장면 집계: [{key, month, title, count, order}] 많이 고른 순 */
+function sceneStats(students) {
+  var map = {};
+  var order = {};
+  (CFG.scenes || []).forEach(function (s, i) { order[s.id] = i; });
+  students.forEach(function (st) {
+    if (!st.scene) return;
+    var key, month, title;
+    if (st.scene === 'other') {
+      title = String(st.sceneOther || '기타').trim();
+      key = 'other:' + title.replace(/\s+/g, '').toLowerCase();
+      month = '그 외';
+    } else {
+      var s = sceneById(st.scene); if (!s) return;
+      key = s.id; month = s.month; title = s.title;
+    }
+    if (!map[key]) map[key] = { key: key, month: month, title: title, count: 0, order: order[st.scene] != null ? order[st.scene] : 99 };
+    map[key].count++;
+  });
+  return Object.keys(map).map(function (k) { return map[k]; })
+    .sort(function (a, b) { return b.count - a.count || a.order - b.order; });
+}
+
+function classLabel(c) { return c.grade + '학년 ' + c.classNo + '반'; }
+
+/** 사진을 긴 변 maxSize 로 줄여 JPEG base64 로 */
+function resizeImage(file, maxSize) {
+  maxSize = maxSize || 1600;
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var s = Math.min(1, maxSize / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('이미지를 읽을 수 없어요. (JPG/PNG 사진을 올려 주세요)')); };
+    img.src = url;
+  });
+}
+</script>
